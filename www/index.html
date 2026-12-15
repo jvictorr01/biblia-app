@@ -587,7 +587,7 @@ async function showStudyWords(b, c, v){
           <span class="muted small">${lang}</span>
         </div>
         <div style="margin:3px 0;font-weight:600">${esc(e.s||"")}</div>
-        <div class="small muted">KJV: <i>"${esc(t.t)}"</i>${rends ? " · " + esc(rends) : ""}</div>
+        <div class="small muted">${(()=>{const ptWords=(e.t||"").split(";").map(s=>s.trim().replace(/\s*\(\d+\)$/,"").trim()).filter(Boolean);const vt=verseText(ver,b,c,v).toLowerCase();const match=ptWords.find(w=>w.length>2&&vt.includes(w.toLowerCase()));return match?`PT: <b style="color:var(--accent)">"${esc(match)}"</b>${rends?" · "+esc(rends):""}`:rends?esc(rends):`KJV: <i>"${esc(t.t)}"</i>`;})()}</div>
         ${e.p ? `<div class="small muted">Pronúncia: ${esc(e.p)}</div>` : ""}
       </div>
     </div>`;
