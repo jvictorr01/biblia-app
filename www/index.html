@@ -235,6 +235,7 @@ body.selecting .navfab{display:none}
 <button class="navfab r" id="fabNext" title="Próximo capítulo"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
 
 <div class="actbar" id="actbar">
+  <button class="a" data-a="words"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M9 7h6"/></svg>Palavras</button>
   <button class="a" data-a="comment"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5"/></svg>Comentário</button>
   <button class="a" data-a="xref"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg>Referências</button>
   <button class="a" data-a="note"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg>Anotar</button>
@@ -260,7 +261,7 @@ const store = {
   set(k, v){ try{ localStorage.setItem("flux:"+k, JSON.stringify(v)); }catch(e){} }
 };
 const ALL_VERS = ["acf","nvi","nvt","ntlh","naa","kjf","kja","ara","arc","par"];
-const DEF = {theme:"light", fs:19, lh:1.75, font:"serif", codes:true, layout:"verse", version:"acf", par1:"acf", par2:"nvi"};
+const DEF = {theme:"light", fs:19, lh:1.75, font:"serif", codes:true, layout:"verse", version:"acf", par1:"acf", par2:"nvi", study:false};
 let cfg = Object.assign({}, DEF, store.get("cfg", {}));
 if (!ALL_VERS.includes(cfg.version)) cfg.version = "acf";
 if (!ALL_VERS.slice(0,-1).includes(cfg.par1)) cfg.par1 = "acf";
@@ -271,7 +272,7 @@ Object.assign(data, store.get("data", {}));
 const save = () => { store.set("data", data); };
 const saveCfg = () => { store.set("cfg", cfg); };
 
-const D = {meta:null, acf:null, nvi:null, nvt:null, ntlh:null, naa:null, kjf:null, kja:null, ara:null, arc:null, kjv:null, strong:null, xref:null, conc:null, sections:null};
+const D = {meta:null, acf:null, nvi:null, nvt:null, ntlh:null, naa:null, kjf:null, kja:null, ara:null, arc:null, kjv:null, strong:null, strong_pt:null, xref:null, conc:null, sections:null};
 const loaders = {};
 function load(name){
   if (D[name]) return Promise.resolve(D[name]);
@@ -404,6 +405,7 @@ $("#reader").addEventListener("click", e => {
   const v = e.target.closest(".v");
   if (!v) return;
   const n = +v.dataset.v;
+  if (cfg.study) { showStudyWords(pos.b, pos.c, n); return; }
   if (selected.has(n)) selected.delete(n); else selected.add(n);
   document.querySelectorAll(`.v[data-v="${n}"]`).forEach(x => x.classList.toggle("sel", selected.has(n)));
   updAct();
@@ -427,6 +429,7 @@ $("#actbar").addEventListener("click", async e => {
   if (a === "comment") return showCommentary(b, c, vs[0]);
   if (a === "xref") return showXref(b, c, vs[0]);
   if (a === "note") return noteEditor(null, vs.map(v => key(b,c,v)));
+  if (a === "words") return showStudyWords(b, c, vs[0]);
 });
 
 /* ================= Comentário (TheBibleSays.com) ================= */
@@ -561,6 +564,42 @@ async function showVerseWords(b, c, v){
   if (!toks.length) h += `<div class="empty">Sem números de Strong neste versículo.</div>`;
   openPanel(`Strong · ${refShort(b,c,v)}`, h, true, root => root.querySelectorAll(".wordrow").forEach(el => el.onclick = () => showStrong(el.dataset.code, null, el.querySelector(".en").textContent, true)));
 }
+async function showStudyWords(b, c, v){
+  resetPanel();
+  openPanel("Palavras do original", `<div class="empty">Carregando léxico…</div>`, false);
+  await Promise.all([load("kjv"), load("strong_pt"), load(PTV())]);
+  const toks = kjvTokens(D.kjv[b]?.[c-1]?.[v-1] || "").filter(t => t.c);
+  const ver = curVer();
+  let h = `<div class="muted small" style="margin-bottom:4px">${refStr(b,c,v)}</div>
+    <div style="font-family:var(--rfont);line-height:1.6;margin-bottom:14px">${esc(verseText(ver,b,c,v))}</div>`;
+  const seen = new Set();
+  toks.forEach(t => t.c.forEach(code => {
+    if (seen.has(code)) return; seen.add(code);
+    const e = D.strong_pt[code]; if (!e) return;
+    const lang = code[0] === "G" ? "Grego" : "Hebraico";
+    const rends = e.t ? e.t.split(";").slice(0,3).map(s=>s.trim()).join(" · ") : "";
+    h += `<div class="wordrow" data-code="${code}" style="cursor:pointer">
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="or" dir="auto" style="font-size:1.15em">${esc(e.l||"")}</span>
+          <i class="muted small">${esc(e.x||"")}</i>
+          <span class="code" style="font-size:.7em">${code}</span>
+          <span class="muted small">${lang}</span>
+        </div>
+        <div style="margin:3px 0;font-weight:600">${esc(e.s||"")}</div>
+        ${rends ? `<div class="small muted">${esc(rends)}</div>` : ""}
+        ${e.p ? `<div class="small muted">Pronúncia: ${esc(e.p)}</div>` : ""}
+      </div>
+    </div>`;
+  }));
+  if (!toks.length) h += `<div class="empty">Sem mapeamento de palavras originais para este versículo.</div>`;
+  h += `<p class="muted small" style="margin-top:16px">Léxico hebraico/grego em português: Bíblia Interlinear (CC BY-SA 4.0).</p>`;
+  openPanel(`Palavras · ${refShort(b,c,v)}`, h, true, root => {
+    bindCodeLinks(root);
+    root.querySelectorAll(".wordrow[data-code]").forEach(el => el.onclick = () => showStrong(el.dataset.code, null, null, true));
+  });
+}
+
 async function showXref(b, c, v){
   resetPanel();
   openPanel("Referências cruzadas", `<div class="empty">Carregando…</div>`, false);
@@ -941,6 +980,7 @@ function settingsModal(){
   <div class="set"><div class="l"><b>Espaçamento entre linhas</b></div><select class="s" id="lhs"><option value="1.5">Compacto</option><option value="1.75">Normal</option><option value="2.05">Amplo</option></select></div>
   <div class="set"><div class="l"><b>Fonte de leitura</b></div><select class="s" id="fts"><option value="serif">Serifada</option><option value="sans">Sem serifa</option></select></div>
   <div class="set"><div class="l"><b>Um versículo por linha</b><span>Desligado mostra em parágrafo corrido</span></div>${sw("lay", cfg.layout==="verse")}</div>
+  <div class="set"><div class="l"><b>Modo Estudo</b><span>Toque num versículo para ver as palavras originais em português</span></div>${sw("study", cfg.study)}</div>
   <div class="set" style="border:0"><div class="l"><b>Restaurar padrões</b></div><button class="btn sm" id="rst">Restaurar</button></div>`;
   openModal("Configurações", h, root => {
     const upd = () => { saveCfg(); applyCfg(); render(false); };
@@ -953,6 +993,7 @@ function settingsModal(){
     const lh = root.querySelector("#lhs"); lh.value = String(cfg.lh); lh.onchange = () => { cfg.lh = +lh.value; upd(); };
     const ft = root.querySelector("#fts"); ft.value = cfg.font; ft.onchange = () => { cfg.font = ft.value; upd(); };
     root.querySelector("#lay").onclick = e => { cfg.layout = cfg.layout === "verse" ? "para" : "verse"; e.currentTarget.classList.toggle("on"); upd(); };
+    root.querySelector("#study").onclick = function(){ cfg.study = this.classList.toggle("on"); saveCfg(); if(cfg.study) load("strong_pt"); };
     root.querySelector("#rst").onclick = () => { const v = cfg.version, p1 = cfg.par1, p2 = cfg.par2; cfg = Object.assign({}, DEF, {version:v, par1:p1, par2:p2}); upd(); settingsModal(); };
   });
 }
@@ -1033,6 +1074,7 @@ function aboutModal(){
   <li><b>King James Version (1769)</b> com números de Strong — domínio público; usada internamente para ligar cada versículo aos números de Strong (módulo KJV da CrossWire).</li>
   <li><b>Dicionários de Strong</b> (1890) — domínio público; versão digital © Open Scriptures, CC BY-SA.</li>
   <li><b>Referências cruzadas</b> — OpenBible.info, CC BY.</li>
+  <li><b>Léxico Strong em português</b> — Bíblia Interlinear (josafams/biblia-interlinear), CC BY-SA 4.0.</li>
   <li>Dados reunidos pelo projeto scrollmapper/bible_databases.</li></ul>
   <h3 style="font-size:14px">Atalhos</h3><p class="small">← → capítulo anterior/próximo · / buscar · Esc fechar</p>`);
 }
@@ -1077,7 +1119,7 @@ document.addEventListener("keydown", e => {
     await ensureVersion();
     render();
     $("#loading").remove();
-    setTimeout(() => { load("strong"); load("kjv"); load(PTV()); load("xref"); load("sections"); }, 800);
+    setTimeout(() => { load("strong"); load("kjv"); load(PTV()); load("xref"); load("sections"); if(cfg.study) load("strong_pt"); }, 800);
   }catch(err){
     $("#loadmsg").textContent = "Não foi possível carregar os dados. Recarregue a página.";
     console.error(err);
