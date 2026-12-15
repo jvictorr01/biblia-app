@@ -76,6 +76,7 @@ main{flex:1;min-width:0;padding:28px calc(20px + env(safe-area-inset-right)) cal
 .sc{font-family:Inter,sans-serif;font-size:.52em;color:var(--strong);vertical-align:super;margin-left:1px;font-weight:600;opacity:.85}
 .hide-codes .sc{display:none}
 .vtitle{font-family:Inter,sans-serif;font-weight:700;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 6px}
+.pericope{font-family:var(--rfont);font-weight:700;font-size:17px;color:var(--text);margin:24px 0 6px;padding-top:4px;letter-spacing:-.01em}
 .chfoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:36px;padding-top:20px;border-top:1px solid var(--line)}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;background:var(--surface2);font-weight:600;font-size:14px}
 .btn:hover{background:var(--accentSoft)}
@@ -207,11 +208,7 @@ body.selecting .navfab{display:none}
     <button class="refbtn" id="refBtn"><span id="refLabel">—</span><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></button>
     <button class="ib hide-sm" id="nextBtn" title="Próximo capítulo (→)"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="grow"></div>
-    <div class="seg" id="verSeg">
-      <button data-v="acf" title="Almeida Corrigida Fiel">ACF</button>
-      <button data-v="nvi" title="Nova Versão Internacional">NVI</button>
-      <button data-v="par" title="ACF e NVI lado a lado">Paralelo</button>
-    </div>
+    <button class="refbtn" id="verBtn" title="Selecionar tradução"><span id="verLabel">ACF</span><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg></button>
     <button class="ib" id="bmBtn" title="Marcar capítulo"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
     <button class="ib" id="searchBtn" title="Buscar (/)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
     <button class="ib" id="menuBtn" title="Menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
@@ -262,17 +259,19 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem("flux:"+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem("flux:"+k, JSON.stringify(v)); }catch(e){} }
 };
-const DEF = {theme:"light", fs:19, lh:1.75, font:"serif", codes:true, layout:"verse", version:"acf", pt:"acf"};
+const ALL_VERS = ["acf","nvi","nvt","ntlh","naa","kjf","kja","ara","arc","par"];
+const DEF = {theme:"light", fs:19, lh:1.75, font:"serif", codes:true, layout:"verse", version:"acf", par1:"acf", par2:"nvi"};
 let cfg = Object.assign({}, DEF, store.get("cfg", {}));
-if (!["acf","nvi","par"].includes(cfg.version)) cfg.version = "acf";
-if (!["acf","nvi"].includes(cfg.pt)) cfg.pt = "acf";
+if (!ALL_VERS.includes(cfg.version)) cfg.version = "acf";
+if (!ALL_VERS.slice(0,-1).includes(cfg.par1)) cfg.par1 = "acf";
+if (!ALL_VERS.slice(0,-1).includes(cfg.par2)) cfg.par2 = "nvi";
 let pos = store.get("pos", {b:42, c:1});
 let data = {highlights:{}, notes:[], bookmarks:[], read:{}};
 Object.assign(data, store.get("data", {}));
 const save = () => { store.set("data", data); };
 const saveCfg = () => { store.set("cfg", cfg); };
 
-const D = {meta:null, acf:null, nvi:null, kjv:null, strong:null, xref:null, conc:null};
+const D = {meta:null, acf:null, nvi:null, nvt:null, ntlh:null, naa:null, kjf:null, kja:null, ara:null, arc:null, kjv:null, strong:null, xref:null, conc:null, sections:null};
 const loaders = {};
 function load(name){
   if (D[name]) return Promise.resolve(D[name]);
@@ -310,10 +309,10 @@ function verseText(ver, b, c, v){
 function ptHTML(ver, b, c, v){
   return esc(D[ver]?.[b]?.[c-1]?.[v-1] ?? "").replace(/&lt;(\/?)([is])&gt;/g, (m, sl, t) => `<${sl}${t === "s" ? "span" : "i"}${!sl && t === "s" ? ' class="smc"' : ""}>`);
 }
-const PTV = () => cfg.pt === "nvi" ? "nvi" : "acf";
-const VNAME = {acf:"Almeida Corrigida Fiel", nvi:"Nova Versão Internacional", kjv:"King James (1769) com Strong", par:"ACF · NVI"};
-const VSHORT = {acf:"ACF", nvi:"NVI", kjv:"KJV"};
-const curVer = () => cfg.version === "par" ? PTV() : cfg.version;
+const PTV = () => cfg.version === "par" ? (cfg.par1||"acf") : (cfg.version === "kjv" ? "acf" : cfg.version);
+const VNAME = {acf:"Almeida Corrigida Fiel", nvi:"Nova Versão Internacional", nvt:"Nova Versão Transformadora", ntlh:"Nova Tradução na Linguagem de Hoje", naa:"Nova Almeida Atualizada", kjf:"King James Fiel 1611", kja:"King James Atualizada", ara:"Almeida Rev. e Atualizada", arc:"Almeida Rev. e Corrigida", kjv:"King James (1769) com Strong", par:"Paralelo"};
+const VSHORT = {acf:"ACF", nvi:"NVI", nvt:"NVT", ntlh:"NTLH", naa:"NAA", kjf:"KJF", kja:"KJA", ara:"ARA", arc:"ARC", kjv:"KJV", par:"Par"};
+const curVer = () => cfg.version === "par" ? (cfg.par1||"acf") : cfg.version;
 
 /* ================= Leitura ================= */
 let selected = new Set();
@@ -323,22 +322,24 @@ function render(scrollTo){
   document.title = `${book.n} ${c} · Flux Biblia`;
   const bm = data.bookmarks.some(x => x.b === b && x.c === c);
   $("#bmBtn").classList.toggle("on", bm);
-  document.querySelectorAll("#verSeg button").forEach(x => x.classList.toggle("on", x.dataset.v === cfg.version));
+  const _vl = $("#verLabel"); if(_vl) _vl.textContent = cfg.version === "par" ? `${VSHORT[cfg.par1||"acf"]}·${VSHORT[cfg.par2||"nvi"]}` : (VSHORT[cfg.version]||cfg.version.toUpperCase());
   const r = $("#reader");
   r.className = "reader" + (cfg.version === "par" ? " par" : "");
-  const n = cfg.version === "par" ? Math.max(D.acf?.[b]?.[c-1]?.length || 0, D.nvi?.[b]?.[c-1]?.length || 0) : (D[cfg.version]?.[b]?.[c-1]?.length || book.v[c-1]);
+  const p1 = cfg.par1||"acf", p2 = cfg.par2||"nvi";
+  const n = cfg.version === "par" ? Math.max(D[p1]?.[b]?.[c-1]?.length||0, D[p2]?.[b]?.[c-1]?.length||0) : (D[cfg.version]?.[b]?.[c-1]?.length||book.v[c-1]);
   const noteSet = notesByVerse();
-  const vName = VNAME[cfg.version];
+  const vName = cfg.version === "par" ? `${VNAME[p1]||p1.toUpperCase()} · ${VNAME[p2]||p2.toUpperCase()}` : (VNAME[cfg.version]||cfg.version.toUpperCase());
   let h = `<div class="chhead"><h1>${esc(book.n)} ${c}</h1><div class="ver">${vName}</div></div>`;
   const cls = v => { const hl = data.highlights[key(b,c,v)]; return "v" + (hl ? " hl-"+hl : "") + (selected.has(v) ? " sel" : ""); };
   const nic = v => noteSet.has(key(b,c,v)) ? `<span class="noteic" data-note="${key(b,c,v)}" title="Ver anotação"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H8l-4 4z"/></svg></span>` : "";
   if (cfg.version === "par"){
-    h += `<div class="text"><div class="phead"><div>Almeida Corrigida Fiel</div><div>Nova Versão Internacional</div></div>`;
-    for (let v = 1; v <= n; v++) h += `<div class="prow"><span class="${cls(v)}" data-v="${v}"><span class="n">${v}</span>${ptHTML("acf",b,c,v)}${nic(v)}</span><span class="${cls(v)}" data-v="${v}"><span class="n">${v}</span>${ptHTML("nvi",b,c,v)}</span></div>`;
+    h += `<div class="text"><div class="phead"><div>${VSHORT[p1]} — ${VNAME[p1]||p1}</div><div>${VSHORT[p2]} — ${VNAME[p2]||p2}</div></div>`;
+    for (let v = 1; v <= n; v++){const st=D.sections?.[`${b}.${c}.${v}`]; if(st) h+=`<div class="pericope">${esc(st)}</div>`; h+=`<div class="prow"><span class="${cls(v)}" data-v="${v}"><span class="n">${v}</span>${ptHTML(p1,b,c,v)}${nic(v)}</span><span class="${cls(v)}" data-v="${v}"><span class="n">${v}</span>${ptHTML(p2,b,c,v)}</span></div>`;}
     h += `</div>`;
   } else {
   h += `<div class="text mode-${cfg.layout} ${cfg.codes ? "" : "hide-codes"}">`;
   for (let v = 1; v <= n; v++){
+    const st = D.sections?.[`${b}.${c}.${v}`]; if(st) h += `<div class="pericope">${esc(st)}</div>`;
     const body = cfg.version === "kjv" ? kjvHTML(D.kjv[b][c-1][v-1] || "") : ptHTML(cfg.version,b,c,v);
     h += `<span class="${cls(v)}" data-v="${v}"><span class="n">${v}</span>${body}${nic(v)}</span> `;
   }
@@ -360,7 +361,7 @@ function render(scrollTo){
   store.set("pos", pos);
 }
 async function ensureVersion(){
-  const need = cfg.version === "par" ? ["acf","nvi"] : [cfg.version];
+  const need = cfg.version === "par" ? [cfg.par1||"acf", cfg.par2||"nvi"] : [cfg.version];
   if (need.some(n => !D[n])){ $("#reader").innerHTML = `<div class="empty">Carregando texto…</div>`; await Promise.all(need.map(load)); }
 }
 async function go(b, c, v){
@@ -663,7 +664,7 @@ function searchModal(){
   const s = searchState;
   s.ver = curVer();
   const h = `<form id="sf" autocomplete="off"><div class="field"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="sq" placeholder="Ex.: João 3:16 · Rm 8 · as coisas que não são · G25" value="${esc(s.q)}"><button type="button" class="ib" id="sclear" title="Limpar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="row" style="margin-top:10px"><select class="s" id="sv"><option value="acf">ACF</option><option value="nvi">NVI</option></select>
+    <div class="row" style="margin-top:10px"><select class="s" id="sv"><option value="acf">ACF</option><option value="nvi">NVI</option><option value="nvt">NVT</option><option value="ntlh">NTLH</option><option value="naa">NAA</option><option value="kjf">KJF</option><option value="kja">KJA</option><option value="ara">ARA</option><option value="arc">ARC</option></select>
     <select class="s" id="ss"><option value="all">Bíblia toda</option><option value="at">Antigo Testamento</option><option value="nt">Novo Testamento</option><option value="book">Livro atual (${esc(B()[pos.b].n)})</option></select></div></form>
     <div id="sprev" style="margin-top:14px"></div><div id="sres" style="margin-top:6px"></div>`;
   openModal("Buscar", h, root => {
@@ -929,7 +930,10 @@ function applyCfg(){
 }
 function settingsModal(){
   const sw = (id, on) => `<button class="sw ${on?"on":""}" id="${id}"></button>`;
+  const verOptHtml = VER_LIST.map(v => `<option value="${v.id}">${v.id.toUpperCase()} — ${v.name}</option>`).join("");
   const h = `
+  <div class="set"><div class="l"><b>Comparativo — 1ª tradução</b><span>Coluna esquerda no modo paralelo</span></div><select class="s" id="cpar1">${verOptHtml}</select></div>
+  <div class="set"><div class="l"><b>Comparativo — 2ª tradução</b><span>Coluna direita no modo paralelo</span></div><select class="s" id="cpar2">${verOptHtml}</select></div>
   <div class="set"><div class="l"><b>Tema</b><span>Aparência do app</span></div><div class="themes">
     <button class="th ${cfg.theme==="light"?"on":""}" data-th="light" style="background:#fff;color:#1b2030">Claro</button>
     <button class="th ${cfg.theme==="sepia"?"on":""}" data-th="sepia" style="background:#f3ead8;color:#3b2f20">Sépia</button>
@@ -941,13 +945,55 @@ function settingsModal(){
   <div class="set" style="border:0"><div class="l"><b>Restaurar padrões</b></div><button class="btn sm" id="rst">Restaurar</button></div>`;
   openModal("Configurações", h, root => {
     const upd = () => { saveCfg(); applyCfg(); render(false); };
+    const cp1 = root.querySelector("#cpar1"), cp2 = root.querySelector("#cpar2");
+    if(cp1){ cp1.value = cfg.par1||"acf"; cp1.onchange = () => { cfg.par1 = cp1.value; upd(); }; }
+    if(cp2){ cp2.value = cfg.par2||"nvi"; cp2.onchange = () => { cfg.par2 = cp2.value; upd(); }; }
     root.querySelectorAll("[data-th]").forEach(el => el.onclick = () => { cfg.theme = el.dataset.th; root.querySelectorAll("[data-th]").forEach(x => x.classList.toggle("on", x === el)); upd(); });
     const fs = d => { cfg.fs = Math.max(13, Math.min(32, cfg.fs + d)); root.querySelector("#fsv").textContent = cfg.fs + "px"; upd(); };
     root.querySelector("#fsm").onclick = () => fs(-1); root.querySelector("#fsp").onclick = () => fs(1);
     const lh = root.querySelector("#lhs"); lh.value = String(cfg.lh); lh.onchange = () => { cfg.lh = +lh.value; upd(); };
     const ft = root.querySelector("#fts"); ft.value = cfg.font; ft.onchange = () => { cfg.font = ft.value; upd(); };
     root.querySelector("#lay").onclick = e => { cfg.layout = cfg.layout === "verse" ? "para" : "verse"; e.currentTarget.classList.toggle("on"); upd(); };
-    root.querySelector("#rst").onclick = () => { const v = cfg.version; cfg = Object.assign({}, DEF, {version:v}); upd(); settingsModal(); };
+    root.querySelector("#rst").onclick = () => { const v = cfg.version, p1 = cfg.par1, p2 = cfg.par2; cfg = Object.assign({}, DEF, {version:v, par1:p1, par2:p2}); upd(); settingsModal(); };
+  });
+}
+
+/* Seletor de versão */
+const VER_LIST = [
+  {id:"acf", name:"Almeida Corrigida Fiel"},
+  {id:"nvi", name:"Nova Versão Internacional"},
+  {id:"nvt", name:"Nova Versão Transformadora"},
+  {id:"ntlh", name:"Nova Tradução na Linguagem de Hoje"},
+  {id:"naa", name:"Nova Almeida Atualizada"},
+  {id:"kjf", name:"King James Fiel 1611"},
+  {id:"kja", name:"King James Atualizada"},
+  {id:"ara", name:"Almeida Revista e Atualizada"},
+  {id:"arc", name:"Almeida Revista e Corrigida"},
+];
+function versionModal(){
+  const optHtml = VER_LIST.map(v => `<option value="${v.id}">${v.id.toUpperCase()} — ${v.name}</option>`).join("");
+  let h = `<div class="grid">`;
+  VER_LIST.forEach(v => h += `<button class="cell ${cfg.version===v.id?"cur":""}" data-v="${v.id}"><b>${v.id.toUpperCase()}</b><span class="sub">${v.name}</span></button>`);
+  h += `</div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0 10px"><h3 style="font-size:14px;margin:0 0 8px">Modo Comparativo</h3>
+  <p class="small muted">Exibe dois textos lado a lado. Configure as traduções abaixo.</p>
+  <div class="row" style="gap:8px;margin-bottom:10px">
+    <select class="s" id="vp1">${optHtml}</select>
+    <span class="muted" style="align-self:center">×</span>
+    <select class="s" id="vp2">${optHtml}</select>
+  </div>
+  <button class="btn pri ${cfg.version==="par"?"done":""}" id="parBtn" style="width:100%;justify-content:center">
+    <svg viewBox="0 0 24 24"><path d="M9 3H3v18h6M15 3h6v18h-6M12 3v18"/></svg>
+    ${cfg.version==="par"?"✓ Paralelo ativo":"Abrir Paralelo"}
+  </button>`;
+  openModal("Selecionar Tradução", h, root => {
+    const p1s = root.querySelector("#vp1"), p2s = root.querySelector("#vp2");
+    p1s.value = cfg.par1||"acf"; p2s.value = cfg.par2||"nvi";
+    root.querySelectorAll("[data-v]").forEach(el => el.onclick = async () => {
+      cfg.version = el.dataset.v; saveCfg(); closeModal(); await ensureVersion(); render(false);
+    });
+    root.querySelector("#parBtn").onclick = async () => {
+      cfg.par1 = p1s.value; cfg.par2 = p2s.value; cfg.version = "par"; saveCfg(); closeModal(); await ensureVersion(); render(false);
+    };
   });
 }
 
@@ -980,7 +1026,7 @@ function aboutModal(){
   openModal("Sobre", `<div style="text-align:center;margin-bottom:14px">${document.querySelector(".brand .logo").outerHTML.replace('class="logo"','style="width:64px;height:64px"')}<h2 style="margin:8px 0 2px">Flux Biblia</h2><div class="muted small">Bíblia de estudo com números de Strong</div></div>
   <p>Leia em português na Almeida Corrigida Fiel ou na NVI, selecione um versículo e toque em “Strong” para ver as palavras hebraicas ou gregas originais, suas definições e todas as ocorrências.</p>
   <h3 style="font-size:14px">Recursos</h3>
-  <ul class="small" style="line-height:1.8"><li>Almeida Corrigida Fiel, NVI e modo paralelo ACF/NVI</li><li>Léxico Strong hebraico/aramaico e grego com concordância</li><li>Referências cruzadas por versículo</li><li>Anotações, destaques em 4 cores e marcações de capítulo</li><li>Progresso de leitura com estatísticas</li><li>Busca por palavra, frase, referência ou número Strong</li><li>Temas claro, sépia e escuro; ajustes de leitura</li></ul>
+  <ul class="small" style="line-height:1.8"><li>ACF, NVI, NVT, NTLH, NAA, KJF, KJA, ARA, ARC e modo paralelo configurável</li><li>Léxico Strong hebraico/aramaico e grego com concordância</li><li>Referências cruzadas por versículo</li><li>Anotações, destaques em 4 cores e marcações de capítulo</li><li>Progresso de leitura com estatísticas</li><li>Busca por palavra, frase, referência ou número Strong</li><li>Temas claro, sépia e escuro; ajustes de leitura</li></ul>
   <h3 style="font-size:14px">Textos e licenças</h3>
   <ul class="small" style="line-height:1.8">
   <li><b>Almeida Corrigida Fiel (ACF)</b> — © Sociedade Bíblica Trinitariana do Brasil. Usada com permissão. Palavras em itálico foram acrescentadas pelos tradutores para dar sentido ao texto.</li>
@@ -1006,10 +1052,7 @@ $("#refBtn").onclick = () => picker();
 $("#prevBtn").onclick = $("#fabPrev").onclick = () => step(-1);
 $("#nextBtn").onclick = $("#fabNext").onclick = () => step(1);
 $("#searchBtn").onclick = searchModal;
-$("#verSeg").addEventListener("click", async e => {
-  const v = e.target.closest("button")?.dataset.v; if (!v || v === cfg.version) return;
-  cfg.version = v; if (v === "acf" || v === "nvi") cfg.pt = v; saveCfg(); await ensureVersion(); render(false);
-});
+$("#verBtn").onclick = () => versionModal();
 $("#menuBtn").onclick = e => { e.stopPropagation(); $("#menu").classList.toggle("show"); };
 document.addEventListener("click", e => { if (!e.target.closest("#menu")) $("#menu").classList.remove("show"); });
 $("#menu").addEventListener("click", e => {
@@ -1035,7 +1078,7 @@ document.addEventListener("keydown", e => {
     await ensureVersion();
     render();
     $("#loading").remove();
-    setTimeout(() => { load("strong"); load("kjv"); load(PTV()); load("xref"); }, 800);
+    setTimeout(() => { load("strong"); load("kjv"); load(PTV()); load("xref"); load("sections"); }, 800);
   }catch(err){
     $("#loadmsg").textContent = "Não foi possível carregar os dados. Recarregue a página.";
     console.error(err);
