@@ -150,7 +150,7 @@ aside.open{display:block}
 .field input{flex:1;border:0;background:none;outline:none;padding:9px 0;font-size:16px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 select.s{background:var(--surface2);border:0;border-radius:10px;padding:8px 10px}
-.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .set .l b{display:block}
 .set .l span{font-size:13px;color:var(--muted)}
 .themes{display:flex;gap:8px}
@@ -930,10 +930,9 @@ function applyCfg(){
 }
 function settingsModal(){
   const sw = (id, on) => `<button class="sw ${on?"on":""}" id="${id}"></button>`;
-  const verOptHtml = VER_LIST.map(v => `<option value="${v.id}">${v.id.toUpperCase()} — ${v.name}</option>`).join("");
+  const verOptShort = VER_LIST.map(v => `<option value="${v.id}">${v.id.toUpperCase()} — ${v.name}</option>`).join("");
   const h = `
-  <div class="set"><div class="l"><b>Comparativo — 1ª tradução</b><span>Coluna esquerda no modo paralelo</span></div><select class="s" id="cpar1">${verOptHtml}</select></div>
-  <div class="set"><div class="l"><b>Comparativo — 2ª tradução</b><span>Coluna direita no modo paralelo</span></div><select class="s" id="cpar2">${verOptHtml}</select></div>
+  <div class="set" style="flex-direction:column;align-items:flex-start;gap:10px;padding-bottom:16px"><div class="l"><b>Modo Comparativo</b><span>Escolha as 2 traduções para o paralelo</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%"><select class="s" id="cpar1" style="width:100%">${verOptShort}</select><select class="s" id="cpar2" style="width:100%">${verOptShort}</select></div></div>
   <div class="set"><div class="l"><b>Tema</b><span>Aparência do app</span></div><div class="themes">
     <button class="th ${cfg.theme==="light"?"on":""}" data-th="light" style="background:#fff;color:#1b2030">Claro</button>
     <button class="th ${cfg.theme==="sepia"?"on":""}" data-th="sepia" style="background:#f3ead8;color:#3b2f20">Sépia</button>
@@ -972,14 +971,14 @@ const VER_LIST = [
 ];
 function versionModal(){
   const optHtml = VER_LIST.map(v => `<option value="${v.id}">${v.id.toUpperCase()} — ${v.name}</option>`).join("");
+  const optShort = VER_LIST.map(v => `<option value="${v.id}">${v.id.toUpperCase()} — ${v.name}</option>`).join("");
   let h = `<div class="grid">`;
   VER_LIST.forEach(v => h += `<button class="cell ${cfg.version===v.id?"cur":""}" data-v="${v.id}"><b>${v.id.toUpperCase()}</b><span class="sub">${v.name}</span></button>`);
   h += `</div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0 10px"><h3 style="font-size:14px;margin:0 0 8px">Modo Comparativo</h3>
-  <p class="small muted">Exibe dois textos lado a lado. Configure as traduções abaixo.</p>
-  <div class="row" style="gap:8px;margin-bottom:10px">
-    <select class="s" id="vp1">${optHtml}</select>
-    <span class="muted" style="align-self:center">×</span>
-    <select class="s" id="vp2">${optHtml}</select>
+  <p class="small muted">Exibe dois textos lado a lado.</p>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
+    <select class="s" id="vp1" style="width:100%">${optShort}</select>
+    <select class="s" id="vp2" style="width:100%">${optShort}</select>
   </div>
   <button class="btn pri ${cfg.version==="par"?"done":""}" id="parBtn" style="width:100%;justify-content:center">
     <svg viewBox="0 0 24 24"><path d="M9 3H3v18h6M15 3h6v18h-6M12 3v18"/></svg>
