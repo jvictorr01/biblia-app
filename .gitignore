@@ -7,3 +7,4 @@ Payload/
 android/
 *.apk
 tools/raw/
+*.log
