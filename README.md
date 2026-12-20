@@ -1,4 +1,6 @@
-# Flux Biblia
+# Bíblia Sagrada - JVR
+
+A Palavra de Deus todo dia.
 
 Bíblia de estudo (ACF, NVI e paralelo) com números de Strong, referências cruzadas, anotações, destaques, marcações e progresso de leitura.
 

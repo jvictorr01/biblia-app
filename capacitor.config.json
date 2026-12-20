@@ -1,6 +1,6 @@
 {
-  "appId": "com.fluxbiblia.app",
-  "appName": "Flux Biblia",
+  "appId": "com.jvr.bibliasagrada",
+  "appName": "Bíblia JVR",
   "webDir": "www",
   "ios": {
     "contentInset": "never",
